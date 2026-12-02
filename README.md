@@ -1,2 +1,0 @@
-# Events
-Testing Events
