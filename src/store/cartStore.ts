@@ -1,6 +1,14 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { eventSizeStock, isEventProduct, isEventSaleClosed } from '../../events/doomsday/event';
 import { LocalCartItem, Product, ProductImage } from '../types';
+
+function eventQuantityAllowed(items: LocalCartItem[], product: Product, size: string, color: string, quantity: number) {
+  if (!isEventProduct(product)) return true;
+  const otherColours = items.filter((item) => item.product.id === product.id && item.size === size && item.color !== color)
+    .reduce((sum, item) => sum + item.quantity, 0);
+  return !isEventSaleClosed(product) && quantity + otherColours <= eventSizeStock(product, size);
+}
 
 interface CartState {
   items: LocalCartItem[];
@@ -27,6 +35,7 @@ export const useCartStore = create<CartState>()(
         const existing = items.find(
           (i) => i.product.id === product.id && i.size === size && i.color === color
         );
+        if (!eventQuantityAllowed(items, product, size, color, (existing?.quantity ?? 0) + 1)) return;
         if (existing) {
           set({
             items: items.map((i) =>
@@ -51,8 +60,11 @@ export const useCartStore = create<CartState>()(
           get().removeItem(productId, size, color);
           return;
         }
+        const items = get().items;
+        const existing = items.find((i) => i.product.id === productId && i.size === size && i.color === color);
+        if (existing && qty > existing.quantity && !eventQuantityAllowed(items, existing.product, size, color, qty)) return;
         set({
-          items: get().items.map((i) =>
+          items: items.map((i) =>
             i.product.id === productId && i.size === size && i.color === color
               ? { ...i, quantity: qty }
               : i

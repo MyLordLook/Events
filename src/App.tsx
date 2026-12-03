@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { useThemeStore } from './store/themeStore';
 import Navbar from './components/Navbar';
 import BottomNav from './components/BottomNav';
@@ -15,10 +15,12 @@ import Checkout from './pages/Checkout';
 import Wishlist from './pages/Wishlist';
 import Profile from './pages/Profile';
 import Admin from './pages/Admin';
+import EventPage, { EventPromotion } from '../events/doomsday/EventPage';
+import { eventPath, playEventTransition } from '../events/doomsday/event';
 
 export default function App() {
   const { isDark } = useThemeStore();
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !(playEventTransition && window.location.pathname.replace(/\/$/, '') === eventPath));
 
   useEffect(() => {
     if (isDark) {
@@ -36,11 +38,24 @@ export default function App() {
   return (
     <BrowserRouter>
       {loading && <Loader />}
-      <div className="bg-[#FAFAF8] dark:bg-[#0f0f0f] min-h-screen">
+      <Storefront />
+    </BrowserRouter>
+  );
+}
+
+function Storefront() {
+  const { pathname } = useLocation();
+
+  useLayoutEffect(() => {
+    if (pathname.replace(/\/$/, '') === '/products') window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname]);
+  return (
+      <div className={pathname.replace(/\/$/, '') === eventPath ? 'doom-shell min-h-screen' : 'bg-[#FAFAF8] dark:bg-[#0f0f0f] min-h-screen'}>
         <Navbar />
         <main>
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path={eventPath} element={<EventPage />} />
             <Route path="/products" element={<Products />} />
             <Route path="/products/:id" element={<ProductDetails />} />
             <Route path="/about" element={<About />} />
@@ -54,7 +69,7 @@ export default function App() {
         </main>
         <Footer />
         <BottomNav />
+        <EventPromotion placement="bubble" />
       </div>
-    </BrowserRouter>
   );
 }

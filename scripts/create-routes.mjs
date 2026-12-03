@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 
-const routes = ["products", "about", "contact"];
+const routes = ["products", "about", "contact", "events/doomsday"];
 
 const distIndex = path.resolve("dist/index.html");
 
@@ -20,3 +20,5 @@ for (const route of routes) {
 
   console.log(`Created ${routeIndex}`);
 }
+// Keep event artwork alongside its published route.
+fs.cpSync("events/doomsday/assets", "dist/events/doomsday/assets", { recursive: true });

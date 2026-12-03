@@ -1,10 +1,12 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Home, Store, ShoppingBag, Heart } from 'lucide-react';
 import { useCartStore } from '../store/cartStore';
+import { useCartPulse } from './useCartPulse';
 
 export default function BottomNav() {
   const location = useLocation();
   const cartCount = useCartStore((s) => s.totalItems());
+  const cartIcon = useCartPulse(cartCount);
 
   const tabs = [
     { to: '/', label: 'Home', icon: Home },
@@ -32,7 +34,7 @@ export default function BottomNav() {
                 <span className="absolute top-0 left-1/2 -translate-x-1/2 w-6 h-px bg-[#1a1a1a] dark:bg-[#f0ede8]" />
               )}
               <span className="relative">
-                <Icon size={19} strokeWidth={active ? 2 : 1.5} />
+                <span ref={to === '/cart' ? cartIcon : undefined} className="block"><Icon size={19} strokeWidth={active ? 2 : 1.5} /></span>
                 {badge != null && badge > 0 && (
                   <span className="absolute -top-1.5 -right-1.5 text-[9px] w-3.5 h-3.5 bg-[#1a1a1a] dark:bg-[#f0ede8] text-[#FAFAF8] dark:text-[#1a1a1a] rounded-full flex items-center justify-center font-medium leading-none">
                     {badge > 9 ? '9+' : badge}

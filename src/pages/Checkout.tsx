@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle, ArrowLeft, MessageCircle } from 'lucide-react';
 import { useCartStore } from '../store/cartStore';
 import { ShippingAddress } from '../types';
+import { eventSizeStock, isEventProduct, isEventSaleClosed, useEventClock } from '../../events/doomsday/event';
 
 const STEPS = ['Address', 'Review'];
 
@@ -17,6 +18,13 @@ export default function Checkout() {
   });
   const navigate = useNavigate();
   const { items, subtotal, discount, coupon, clearCart } = useCartStore();
+
+  const [invalidEventOrder, setInvalidEventOrder] = useState(false);
+  const now = useEventClock(items.some((item) => isEventProduct(item.product)));
+  const hasClosedEventItems = items.some(({ product }) => isEventSaleClosed(product, now));
+  const hasUnavailableItems = items.some(({ product, size }) => isEventProduct(product) &&
+    items.filter((item) => item.product.id === product.id && item.size === size)
+      .reduce((sum, item) => sum + item.quantity, 0) > eventSizeStock(product, size));
 
   const sub = subtotal();
   const shipping = sub >= 999 ? 0 : 0;
@@ -56,12 +64,26 @@ export default function Checkout() {
   };
 
   const handleSendToWhatsApp = () => {
+    if (hasUnavailableItems || items.some(({ product }) => isEventSaleClosed(product))) {
+      setInvalidEventOrder(true);
+      return;
+    }
     const msg = buildWhatsAppMessage();
     const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`;
     window.open(url, '_blank');
     setPlaced(true);
     clearCart();
   };
+
+  if ((invalidEventOrder || hasClosedEventItems || hasUnavailableItems) && !placed) {
+    return (
+      <div className="min-h-screen px-5 pt-24 text-center">
+        <h1 className="heading-editorial text-3xl">{hasClosedEventItems ? 'Event sales have ended' : 'Event items are unavailable'}</h1>
+        <p className="my-4">Remove the event items from your bag to check out with the rest of your order.</p>
+        <Link to="/cart" className="underline">Back to Bag</Link>
+      </div>
+    );
+  }
 
   if (placed) {
     return (

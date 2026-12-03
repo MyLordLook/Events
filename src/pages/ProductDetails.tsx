@@ -9,6 +9,9 @@ import ProductCard from '../components/ProductCard';
 import StarRating from '../components/StarRating';
 
 
+import { eventProducts } from '../../events/doomsday/products';
+import { eventSizeStock, isEventProduct, isEventSaleClosed, useEventClock } from '../../events/doomsday/event';
+
 const MOCK_REVIEWS = [
   { id: 'r1', user: 'Aryan S.', rating: 5, title: 'Absolutely love it!', body: 'Great quality fabric and perfect fit. Got tons of compliments.', date: 'Apr 2025' },
   { id: 'r2', user: 'Priya M.', rating: 4, title: 'Very comfortable', body: 'Fabric is soft, stitching is clean. Slightly oversized for me.', date: 'Mar 2025' },
@@ -27,7 +30,7 @@ const SIZE_GUIDE = [
 
 export default function ProductDetails() {
   const { id } = useParams<{ id: string }>();
-  const product = MOCK_PRODUCTS.find((p) => p.id === id);
+  const product = MOCK_PRODUCTS.find((p) => p.id === id) ?? eventProducts.find((p) => p.id === id);
   const [activeImg, setActiveImg] = useState(0);
   const [selectedSize, setSelectedSize] = useState('');
   const [selectedColor, setSelectedColor] = useState('');
@@ -37,6 +40,7 @@ export default function ProductDetails() {
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const touchStartX = useRef(0);
 
+  const now = useEventClock(!!product && isEventProduct(product));
   const addItem = useCartStore((s) => s.addItem);
   const { hasItem, toggle } = useWishlistStore();
 
@@ -53,6 +57,7 @@ export default function ProductDetails() {
     );
   }
 
+  const eventSaleClosed = isEventSaleClosed(product, now);
   const imgs = product.product_images ?? [];
   const wished = hasItem(product.id);
   const discount = product.original_price > product.price
@@ -65,8 +70,14 @@ export default function ProductDetails() {
   };
 
   const handleAddToCart = () => {
+    if (isEventSaleClosed(product)) { showToast('Event sales have ended'); return; }
     if (!selectedSize) { showToast('Please select a size'); return; }
     if (!selectedColor) { showToast('Please select a colour'); return; }
+    if (isEventProduct(product)) {
+      const inBag = useCartStore.getState().items.filter((item) => item.product.id === product.id && item.size === selectedSize)
+        .reduce((sum, item) => sum + item.quantity, 0);
+      if (inBag >= eventSizeStock(product, selectedSize)) { showToast('No more stock in this size'); return; }
+    }
     addItem(product, selectedSize, selectedColor);
     showToast('Added to bag');
   };
@@ -327,10 +338,11 @@ export default function ProductDetails() {
             <div className="flex gap-3 mb-6">
               <button
                 onClick={handleAddToCart}
+                disabled={eventSaleClosed}
                 className="flex-1 flex items-center justify-center gap-2 py-3.5 bg-[#1a1a1a] dark:bg-[#f0ede8] text-[#FAFAF8] dark:text-[#1a1a1a] text-xs tracking-widest uppercase font-light hover:opacity-80 active:scale-95 transition-all"
               >
                 <ShoppingBag size={15} strokeWidth={1.5} />
-                Add to Bag
+                {eventSaleClosed ? 'Event sales ended' : 'Add to Bag'}
               </button>
               <button
                 onClick={() => toggle(product)}

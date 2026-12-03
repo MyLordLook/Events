@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { MessageCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { MOCK_PRODUCTS } from '../lib/mockData';
 import ProductCard from '../components/ProductCard';
+import { EventPromotion } from '../../events/doomsday/EventPage';
+import { eventArtwork, getStorefrontEventStatus, useEventClock } from '../../events/doomsday/event';
 
 /* ── Hero slides ── */
 const SLIDES = [
@@ -39,6 +41,9 @@ const SLIDES = [
   },
 ];
 
+const EVENT_SLIDE = { id: 0, tagline: 'Avengers: Doomsday', img: eventArtwork.banner };
+const SLIDES_WITH_EVENT = [EVENT_SLIDE, ...SLIDES];
+
 const newArrivals = MOCK_PRODUCTS.slice(0, 4);
 
 const fadeUp = {
@@ -50,17 +55,27 @@ const fadeUp = {
 };
 
 export default function Home() {
-  const [active, setActive] = useState(0);
+  const { search } = useLocation();
+  const now = useEventClock(true);
+  const slides = getStorefrontEventStatus(now, search) === 'live' ? SLIDES_WITH_EVENT : SLIDES;
+  const [activeId, setActiveId] = useState(slides[0].id);
+  const selected = Math.max(0, slides.findIndex((slide) => slide.id === activeId));
+  const activeSlide = slides[selected];
+  const isEventSlide = activeSlide.id === EVENT_SLIDE.id;
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const touchStartX = useRef(0);
 
-  const next = useCallback(() => setActive((i) => (i + 1) % SLIDES.length), []);
-  const prev = useCallback(() => setActive((i) => (i - 1 + SLIDES.length) % SLIDES.length), []);
+  const step = useCallback((direction: number) => {
+    setActiveId((id) => {
+      const index = Math.max(0, slides.findIndex((slide) => slide.id === id));
+      return slides[(index + direction + slides.length) % slides.length].id;
+    });
+  }, [slides]);
 
   const resetInterval = useCallback(() => {
     if (intervalRef.current) clearInterval(intervalRef.current);
-    intervalRef.current = setInterval(next, 4500);
-  }, [next]);
+    intervalRef.current = setInterval(() => step(1), 4500);
+  }, [step]);
 
   useEffect(() => {
     resetInterval();
@@ -79,20 +94,23 @@ export default function Home() {
         onTouchStart={(e) => { touchStartX.current = e.touches[0].clientX; }}
         onTouchEnd={(e) => {
           const diff = touchStartX.current - e.changedTouches[0].clientX;
-          if (Math.abs(diff) > 50) { diff > 0 ? next() : prev(); resetInterval(); }
+          if (Math.abs(diff) > 50) { step(diff > 0 ? 1 : -1); resetInterval(); }
         }}
       >
-        {SLIDES.map((slide, i) => (
+        {slides.map((slide, i) => (
           <div
             key={slide.id}
-            className={`absolute inset-0 transition-opacity duration-1000 ${i === active ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}
+            className={`absolute inset-0 transition-opacity duration-1000 ${i === selected ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}
           >
-            <img
-              src={slide.img}
-              alt={slide.tagline}
-              className="w-full h-full object-cover object-top"
-              loading={i === 0 ? 'eager' : 'lazy'}
-            />
+            <picture className="block h-full">
+              {slide.id === EVENT_SLIDE.id && <source media="(max-width: 767px)" srcSet={eventArtwork.bannerMobile} />}
+              <img
+                src={slide.img}
+                alt={slide.tagline}
+                className={`w-full h-full ${slide.id === EVENT_SLIDE.id ? 'bg-[#10251e] object-contain md:object-cover md:object-[center_48%]' : 'object-cover object-top'}`}
+                loading={i === 0 ? 'eager' : 'lazy'}
+              />
+            </picture>
             <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/50" />
           </div>
         ))}
@@ -103,26 +121,28 @@ export default function Home() {
         </div>
 
         {/* Bottom-left tagline */}
-        <div className="absolute bottom-10 left-6 sm:left-10 z-20">
-          <p className="label-upper text-white/70 mb-2">— Collection {new Date().getFullYear()}</p>
+        <div className="absolute bottom-10 left-6 sm:left-10 z-20 pointer-events-none">
+          <p className="label-upper text-white/70 mb-2">{isEventSlide ? 'Limited edition' : `— Collection ${new Date().getFullYear()}`}</p>
           <h1
             className="heading-editorial-italic text-white text-3xl sm:text-4xl md:text-5xl leading-tight max-w-xs"
             style={{ textShadow: '0 2px 20px rgba(0,0,0,0.3)' }}
           >
-            {SLIDES[active].tagline}
+            {activeSlide.tagline}
           </h1>
         </div>
 
+        <EventPromotion placement="banner" bannerActive={isEventSlide} />
+
         {/* Slide arrows */}
         <button
-          onClick={() => { prev(); resetInterval(); }}
+          onClick={() => { step(-1); resetInterval(); }}
           className="absolute left-4 top-1/2 -translate-y-1/2 z-20 p-2 text-white/70 hover:text-white transition-colors"
           aria-label="Previous"
         >
           <ChevronLeft size={20} strokeWidth={1.5} />
         </button>
         <button
-          onClick={() => { next(); resetInterval(); }}
+          onClick={() => { step(1); resetInterval(); }}
           className="absolute right-4 top-1/2 -translate-y-1/2 z-20 p-2 text-white/70 hover:text-white transition-colors"
           aria-label="Next"
         >
@@ -131,11 +151,13 @@ export default function Home() {
 
         {/* Dots */}
         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-1.5">
-          {SLIDES.map((_, i) => (
+          {slides.map((slide, i) => (
             <button
-              key={i}
-              onClick={() => { setActive(i); resetInterval(); }}
-              className={`transition-all duration-300 ${i === active ? 'w-6 h-px bg-white' : 'w-2 h-px bg-white/40'}`}
+              key={slide.id}
+              aria-label={`Show banner ${i + 1}`}
+              aria-current={i === selected ? 'true' : undefined}
+              onClick={() => { setActiveId(slide.id); resetInterval(); }}
+              className={`transition-all duration-300 ${i === selected ? 'w-6 h-px bg-white' : 'w-2 h-px bg-white/40'}`}
             />
           ))}
         </div>

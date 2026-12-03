@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ShoppingBag, Heart, Search, Menu, X, Moon, Sun } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCartStore } from '../store/cartStore';
+import { useCartPulse } from './useCartPulse';
 import { useWishlistStore } from '../store/wishlistStore';
 import { useThemeStore } from '../store/themeStore';
 import { MOCK_PRODUCTS } from '../lib/mockData';
@@ -27,6 +28,7 @@ export default function Navbar() {
   const location = useLocation();
   const navigate = useNavigate();
   const cartCount = useCartStore((s) => s.totalItems());
+  const cartIcon = useCartPulse(cartCount);
   const wishlistCount = useWishlistStore((s) => s.items.length);
   const { isDark, toggle } = useThemeStore();
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -175,7 +177,7 @@ export default function Navbar() {
                 }`}
                 aria-label="Cart"
               >
-                <ShoppingBag size={18} strokeWidth={1.5} />
+                <span ref={cartIcon} className="block"><ShoppingBag size={18} strokeWidth={1.5} /></span>
                 {cartCount > 0 && (
                   <span className="absolute -top-1 -right-1 text-[9px] w-3.5 h-3.5 bg-[#1a1a1a] dark:bg-[#f0ede8] text-[#FAFAF8] dark:text-[#1a1a1a] rounded-full flex items-center justify-center font-medium leading-none">
                     {cartCount > 9 ? '9+' : cartCount}
