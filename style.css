@@ -1,10 +1,268 @@
-/* Lord Look QR campaign: compact, mobile-first, no external dependencies. */
-:root{color-scheme:dark;--ink:#090909;--paper:#fff;--muted:#656565;--gold:#c99b62;--font:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-*{box-sizing:border-box}html{min-height:100%;background:var(--ink)}body{margin:0;min-height:100svh;background:var(--ink);color:var(--paper);font-family:var(--font);-webkit-font-smoothing:antialiased}.landing,.campaign{min-height:100svh;display:flex;flex-direction:column}.landing-main,.reveal{width:min(100% - 40px,560px);margin:auto}.landing-main{padding:56px 0}.brand-mark{display:block;width:min(100%,320px);height:auto;filter:brightness(0) invert(1)}.crown{width:58px;height:40px;object-fit:contain;margin-bottom:22px}.landing h1,.headline{font-size:clamp(2.6rem,11vw,5rem);line-height:.98;letter-spacing:-.065em;font-weight:850;margin:30px 0 16px}.muted,.subtext{color:var(--muted);font-size:1.05rem;line-height:1.55}.link-list{display:flex;flex-wrap:wrap;gap:18px;margin-top:32px}.text-link{color:#fff;text-decoration:underline;text-underline-offset:4px;font-weight:650}.campaign{position:relative}.reveal{flex:1;display:flex;flex-direction:column;justify-content:center;padding:48px 0;opacity:0;transform:translateY(8px);transition:opacity .38s ease,transform .38s ease}.campaign.ready .reveal{opacity:1;transform:translateY(0)}.reveal-card{background:#f7f5f1;color:#090909;border-radius:18px;padding:clamp(26px,7vw,46px);box-shadow:0 18px 70px #0008}.reveal-card .brand-mark{width:min(72%,260px);margin-bottom:38px;filter:none}.headline{margin:0 0 18px}.subtext{color:#57534e;margin:0 0 30px}.actions{display:grid;gap:12px}.button{min-height:56px;display:flex;align-items:center;justify-content:center;padding:14px 20px;border:1px solid #111;border-radius:8px;text-decoration:none;text-align:center;font-weight:750;color:#fff;background:#111}.button.secondary{color:#111;background:transparent}.footer{padding:18px;text-align:center;border-top:1px solid #292929}.footer a{display:inline-block;color:#aaa;text-decoration:none}.footer .brand-mark{width:110px}.loading{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;background:var(--load-gradient,linear-gradient(135deg,#101010,#333));opacity:1;visibility:visible;transition:opacity .32s ease,visibility .32s ease}.loading[hidden]{display:none}.loading.fade-out{opacity:0;visibility:hidden}.loading-brand{width:106px;height:84px;object-fit:contain;filter:brightness(0) invert(1);opacity:.94}.spinner{width:28px;height:28px;border:2px solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}.status{margin:0;color:#fff;font-size:.95rem;text-align:center}@keyframes spin{to{transform:rotate(360deg)}}
-/* Each sticker gets its own mood while retaining the Lord Look palette. */
-.campaign[data-theme="wifi"] .loading{--load-gradient:linear-gradient(145deg,#062c43 0%,#0e7490 52%,#17152f 100%)}
-.campaign[data-theme="gf"] .loading{--load-gradient:linear-gradient(145deg,#40152f 0%,#a33355 52%,#24162d 100%)}
-.campaign[data-theme="dontscan"] .loading{--load-gradient:linear-gradient(145deg,#171717 0%,#514633 52%,#111 100%)}
-.campaign[data-theme="money"] .loading{--load-gradient:linear-gradient(145deg,#15452e 0%,#a17830 54%,#15231d 100%)}
-.campaign[data-theme="netflix"] .loading{--load-gradient:linear-gradient(145deg,#22080c 0%,#9d1424 55%,#160b12 100%)}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* Lord Look QR campaign styles
+   Edit the variables below to update the shared brand palette and typography. */
+:root {
+    color-scheme: dark;
+    --ink: #090909;
+    --paper: #ffffff;
+    --muted: #656565;
+    --gold: #c99b62;
+    --font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* Base page setup */
+* {
+    box-sizing: border-box;
+}
+
+html {
+    min-height: 100%;
+    background: var(--ink);
+}
+
+body {
+    min-height: 100svh;
+    margin: 0;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+}
+
+.landing,
+.campaign {
+    display: flex;
+    min-height: 100svh;
+    flex-direction: column;
+}
+
+/* Landing page and shared content width */
+.landing-main,
+.reveal {
+    width: min(100% - 40px, 560px);
+    margin: auto;
+}
+
+.landing-main {
+    padding: 56px 0;
+}
+
+/* Lord Look imagery */
+.brand-mark {
+    display: block;
+    width: min(100%, 320px);
+    height: auto;
+    filter: brightness(0) invert(1);
+}
+
+.crown {
+    width: 58px;
+    height: 40px;
+    margin-bottom: 22px;
+    object-fit: contain;
+}
+
+/* Landing headline and QR punchline */
+.landing h1,
+.headline {
+    margin: 30px 0 16px;
+    font-size: clamp(2.6rem, 11vw, 5rem);
+    font-weight: 850;
+    line-height: 0.98;
+    letter-spacing: -0.065em;
+}
+
+.muted,
+.subtext {
+    color: var(--muted);
+    font-size: 1.05rem;
+    line-height: 1.55;
+}
+
+/* Landing page links */
+.link-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 32px;
+}
+
+.text-link {
+    color: #ffffff;
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+/* QR reveal transition */
+.campaign {
+    position: relative;
+}
+
+.reveal {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    padding: 48px 0;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.38s ease, transform 0.38s ease;
+}
+
+.campaign.ready .reveal {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Light panel gives the original black wordmark strong contrast */
+.reveal-card {
+    padding: clamp(26px, 7vw, 46px);
+    border-radius: 18px;
+    background: #f7f5f1;
+    color: var(--ink);
+    box-shadow: 0 18px 70px #0008;
+}
+
+.reveal-card .brand-mark {
+    width: min(72%, 260px);
+    margin-bottom: 38px;
+    filter: none;
+}
+
+.headline {
+    margin: 0 0 18px;
+}
+
+.subtext {
+    margin: 0 0 30px;
+    color: #57534e;
+}
+
+/* Large, thumb-friendly campaign buttons */
+.actions {
+    display: grid;
+    gap: 12px;
+}
+
+.button {
+    display: flex;
+    min-height: 56px;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 20px;
+    border: 1px solid #111111;
+    border-radius: 8px;
+    background: #111111;
+    color: #ffffff;
+    font-weight: 750;
+    text-align: center;
+    text-decoration: none;
+}
+
+.button.secondary {
+    background: transparent;
+    color: #111111;
+}
+
+/* Shared footer and home link */
+.footer {
+    padding: 18px;
+    border-top: 1px solid #292929;
+    text-align: center;
+}
+
+.footer a {
+    display: inline-block;
+    color: #aaaaaa;
+    text-decoration: none;
+}
+
+.footer .brand-mark {
+    width: 110px;
+}
+
+/* Full-screen loading overlay, spinner and status */
+.loading {
+    position: fixed;
+    z-index: 5;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 18px;
+    padding: 24px;
+    background: var(--load-gradient, linear-gradient(135deg, #101010, #333333));
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.32s ease, visibility 0.32s ease;
+}
+
+.loading[hidden] {
+    display: none;
+}
+
+.loading.fade-out {
+    opacity: 0;
+    visibility: hidden;
+}
+
+.loading-brand {
+    width: 106px;
+    height: 84px;
+    object-fit: contain;
+    filter: brightness(0) invert(1);
+    opacity: 0.94;
+}
+
+.spinner {
+    width: 28px;
+    height: 28px;
+    border: 2px solid #ffffff66;
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+}
+
+.status {
+    margin: 0;
+    color: #ffffff;
+    font-size: 0.95rem;
+    text-align: center;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* QR-specific loading gradients; edit the colors for each sticker mood. */
+.campaign[data-theme="wifi"] .loading {
+    --load-gradient: linear-gradient(145deg, #062c43 0%, #0e7490 52%, #17152f 100%);
+}
+
+.campaign[data-theme="gf"] .loading {
+    --load-gradient: linear-gradient(145deg, #40152f 0%, #a33355 52%, #24162d 100%);
+}
+
+.campaign[data-theme="dontscan"] .loading {
+    --load-gradient: linear-gradient(145deg, #171717 0%, #514633 52%, #111111 100%);
+}
+
+.campaign[data-theme="money"] .loading {
+    --load-gradient: linear-gradient(145deg, #15452e 0%, #a17830 54%, #15231d 100%);
+}
+
+.campaign[data-theme="netflix"] .loading {
+    --load-gradient: linear-gradient(145deg, #22080c 0%, #9d1424 55%, #160b12 100%);
+}
+
+/* Respect users who prefer less motion. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
