@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>LordLook — Event & Stall Feedback</title>
+
+  <!-- Google Fonts: Inter (UI & Copy) + Instrument Serif (Editorial Accents) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS — ARCHITECTURAL MINIMALISM
+       ===================================================================== */
+    :root,
+    [data-theme="dark"] {
+      --bg-base: #0b0a09;
+      --bg-gradient:
+        radial-gradient(ellipse 80% 42% at 50% 0%, rgba(212, 175, 55, 0.05), transparent 72%),
+        linear-gradient(180deg, #0b0a09 0%, #15120f 100%);
+      --text-primary: #f2ede4;
+      --text-secondary: #9e9589;
+      --text-muted: #70685d;
+
+      --accent-start: #c9a23f;
+      --accent-end: #d4af37;
+      --accent-grad: linear-gradient(90deg, #c9a23f 0%, #d4af37 100%);
+      --accent-solid: #d4af37;
+
+      --surface-row: linear-gradient(180deg, rgba(255, 255, 255, 0.028) 0%, rgba(255, 255, 255, 0.012) 100%);
+      --surface-row-hover: linear-gradient(180deg, rgba(212, 175, 55, 0.10) 0%, rgba(212, 175, 55, 0.04) 100%);
+      --surface-row-selected: linear-gradient(180deg, rgba(212, 175, 55, 0.16) 0%, rgba(201, 162, 63, 0.07) 100%);
+
+      --border-hairline: rgba(212, 175, 55, 0.16);
+      --border-hover: rgba(212, 175, 55, 0.48);
+      --border-selected: rgba(212, 175, 55, 0.82);
+
+      --input-bg: transparent;
+      --btn-primary-text: #0b0a09;
+
+      --progress-track: rgba(212, 175, 55, 0.10);
+      --strip-bg: rgba(212, 175, 55, 0.045);
+    }
+
+    [data-theme="light"] {
+      --bg-base: #EFE9DE;
+      --bg-gradient:
+        radial-gradient(ellipse 80% 42% at 50% 0%, rgba(154, 111, 20, 0.055), transparent 72%),
+        linear-gradient(180deg, #EFE9DE 0%, #E4DAC8 100%);
+      --text-primary: #262019;
+      --text-secondary: #6e6356;
+      --text-muted: #8a7e70;
+
+      --accent-start: #9a6f14;
+      --accent-end: #b0821c;
+      --accent-grad: linear-gradient(90deg, #9a6f14 0%, #b0821c 100%);
+      --accent-solid: #9a6f14;
+
+      --surface-row: linear-gradient(180deg, rgba(255, 252, 246, 0.58) 0%, rgba(255, 252, 246, 0.30) 100%);
+      --surface-row-hover: linear-gradient(180deg, rgba(154, 111, 20, 0.09) 0%, rgba(154, 111, 20, 0.035) 100%);
+      --surface-row-selected: linear-gradient(180deg, rgba(154, 111, 20, 0.15) 0%, rgba(154, 111, 20, 0.06) 100%);
+
+      --border-hairline: rgba(154, 111, 20, 0.20);
+      --border-hover: rgba(154, 111, 20, 0.52);
+      --border-selected: rgba(154, 111, 20, 0.85);
+
+      --input-bg: transparent;
+      --btn-primary-text: #FAF6EE;
+
+      --progress-track: rgba(154, 111, 20, 0.12);
+      --strip-bg: rgba(255, 252, 246, 0.42);
+    }
+
+    /* =====================================================================
+       BASE & RESET
+       ===================================================================== */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background-color: var(--bg-base);
+      background-image: var(--bg-gradient);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    button,
+    input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* =====================================================================
+       PINNED 3PX TOP PROGRESS BAR
+       ===================================================================== */
+    .progress-bar-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--progress-track);
+      z-index: 50;
+      pointer-events: none;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent-grad);
+      transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* =====================================================================
+       BRANDING HEADER
+       ===================================================================== */
+    .top-nav {
+      width: 100%;
+      max-width: 640px;
+      margin: 0 auto;
+      padding: calc(20px + env(safe-area-inset-top, 0px)) 20px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 28px;
+    }
+
+    .brand-crown-img {
+      height: 22px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+    }
+
+    .brand-crown-fallback {
+      display: none;
+      height: 20px;
+      width: auto;
+      color: var(--text-primary);
+    }
+
+    .brand-wordmark-img {
+      height: 15px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+    }
+
+    .brand-wordmark-fallback {
+      display: none;
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: 20px;
+      letter-spacing: 0.16em;
+      line-height: 1;
+      color: var(--text-primary);
+    }
+
+    .brand-tagline {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-style: italic;
+      font-size: 14px;
+      color: var(--text-secondary);
+      letter-spacing: 0.01em;
+      line-height: 1.2;
+    }
+
+    .theme-btn {
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+      border-radius: 6px;
+      border: 1px solid var(--border-hairline);
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-secondary);
+      transition: border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .theme-btn:hover {
+      border-color: var(--border-hover);
+      color: var(--text-primary);
+    }
+
+    .theme-btn:focus-visible {
+      outline: 2px solid var(--accent-solid);
+      outline-offset: 2px;
+    }
+
+    .theme-btn svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    /* =====================================================================
+       MAIN STAGE
+       ===================================================================== */
+    .stage-wrapper {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 20px 44px;
+    }
+
+    .stage {
+      width: 100%;
+      max-width: 540px;
+    }
+
+    /* Crisp 200ms fade/slide entrance */
+    .step-view {
+      animation: stepIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes stepIn {
+      from {
+        opacity: 0;
+        transform: translateY(7px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Back button */
+    .back-row {
+      margin-bottom: 22px;
+      min-height: 28px;
+      display: flex;
+      align-items: center;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: none;
+      border: none;
+      padding: 4px 8px 4px 0;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+
+    .back-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .back-btn:focus-visible {
+      outline: 2px solid var(--accent-solid);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+
+    .back-btn svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    /* Typography */
+    .question-heading {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: clamp(22px, 5vw, 27px);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.28;
+      color: var(--text-primary);
+      margin-bottom: 10px;
+    }
+
+    .question-helper {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      margin-bottom: 28px;
+    }
+
+    .spacer-md {
+      height: 20px;
+    }
+
+    /* =====================================================================
+       ARCHITECTURAL OPTION ROWS (56PX MIN TAP TARGETS)
+       ===================================================================== */
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .option-row {
+      width: 100%;
+      min-height: 56px;
+      padding: 15px 18px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hairline);
+      background: var(--surface-row);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      cursor: pointer;
+      transition:
+        border-color 0.16s ease,
+        background 0.16s ease,
+        transform 0.12s ease;
+    }
+
+    .option-row:hover {
+      border-color: var(--border-hover);
+      background: var(--surface-row-hover);
+    }
+
+    .option-row:active {
+      transform: scale(0.992);
+    }
+
+    .option-row:focus-visible {
+      outline: 2px solid var(--accent-solid);
+      outline-offset: 2px;
+    }
+
+    .option-row.is-selected {
+      border-color: var(--border-selected);
+      background: var(--surface-row-selected);
+    }
+
+    .option-label {
+      font-size: 15px;
+      font-weight: 400;
+      line-height: 1.4;
+      color: var(--text-primary);
+    }
+
+    .option-row.is-selected .option-label {
+      font-weight: 500;
+    }
+
+    .option-icon {
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      transition: color 0.16s ease, transform 0.16s ease;
+    }
+
+    .option-row:hover .option-icon {
+      color: var(--accent-solid);
+      transform: translateX(2px);
+    }
+
+    .option-row.is-selected .option-icon {
+      color: var(--accent-solid);
+      transform: none;
+    }
+
+    /* =====================================================================
+       UNDERLINE / HAIRLINE INPUT & PRIMARY BUTTON
+       ===================================================================== */
+    .underline-input-wrap {
+      margin-bottom: 26px;
+    }
+
+    .underline-input {
+      width: 100%;
+      height: 54px;
+      padding: 0 2px;
+      border: none;
+      border-bottom: 1px solid var(--border-hairline);
+      border-radius: 0;
+      background: var(--input-bg);
+      font-size: 16px;
+      color: var(--text-primary);
+      transition: border-color 0.2s ease;
+    }
+
+    .underline-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .underline-input:focus {
+      outline: none;
+      border-bottom-color: var(--accent-solid);
+    }
+
+    .primary-btn {
+      width: 100%;
+      min-height: 56px;
+      padding: 0 20px;
+      border-radius: 6px;
+      border: none;
+      background: var(--accent-grad);
+      color: var(--btn-primary-text);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.2s ease, transform 0.12s ease;
+    }
+
+    .primary-btn:hover {
+      opacity: 0.92;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.992);
+    }
+
+    .primary-btn:focus-visible {
+      outline: 2px solid var(--accent-solid);
+      outline-offset: 2px;
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* =====================================================================
+       COMPLETION SCREEN & COUNTER VERIFICATION STRIP
+       ===================================================================== */
+    .display-serif {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: clamp(40px, 9.5vw, 52px);
+      font-weight: 400;
+      line-height: 1.06;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+      margin-bottom: 24px;
+    }
+
+    .verify-strip {
+      border: 1px solid var(--accent-solid);
+      border-radius: 6px;
+      background: var(--strip-bg);
+      padding: 20px;
+      margin-bottom: 28px;
+    }
+
+    .verify-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .verify-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--accent-solid);
+    }
+
+    .verify-time {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .verify-instruction {
+      font-size: 14px;
+      color: var(--text-primary);
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    .verify-divider {
+      height: 1px;
+      background: var(--border-hairline);
+      margin-bottom: 14px;
+    }
+
+    .verify-bottom {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .verify-code-caption {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-secondary);
+    }
+
+    .verify-code {
+      font-family: 'Inter', monospace;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .reset-row {
+      text-align: center;
+    }
+
+    .quiet-link {
+      background: none;
+      border: none;
+      font-size: 13px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 8px 12px;
+      transition: color 0.2s ease;
+    }
+
+    .quiet-link:hover {
+      color: var(--text-primary);
+    }
+
+    .quiet-link:focus-visible {
+      outline: 2px solid var(--accent-solid);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+
+    /* =====================================================================
+       SUBTLE FOOTER
+       ===================================================================== */
+    .site-footer {
+      width: 100%;
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 16px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .footer-domain {
+      letter-spacing: 0.02em;
+      transition: color 0.2s ease;
+    }
+
+    .footer-domain:hover {
+      color: var(--text-primary);
+    }
+  /* Use the shared transparent brand assets on both themes. */
+    [data-theme=dark] .brand-crown-img,
+    [data-theme=dark] .brand-wordmark-img { filter: brightness(0) invert(1); }
+    </style>
+</head>
+<body>
+
+  <!-- Pinned 3px Top Progress Bar -->
+  <div id="progressTrack" class="progress-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="14">
+    <div id="progressFill" class="progress-bar-fill"></div>
+  </div>
+
+  <!-- Minimalist Branding Header -->
+  <header class="top-nav">
+    <div class="brand-group">
+      <a href="https://lordlook.com/" target="_blank" rel="noopener noreferrer" class="brand-link" aria-label="LordLook">
+        <!-- Crown Logo -->
+        <img
+          id="brandCrownImg"
+          class="brand-crown-img"
+          src="../assets/lord-look-crown.png"
+          alt="LordLook Crown"
+          onerror="this.style.display='none'; document.getElementById('brandCrownFallback').style.display='block';"
+        />
+        <svg
+          id="brandCrownFallback"
+          class="brand-crown-fallback"
+          viewBox="0 0 100 58"
+          fill="currentColor"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <path d="M4 16L27 36L50 3L73 36L96 16L86 52C73 47 63 45 55 45L62 39H38L45 45C37 45 27 47 14 52L4 16Z" />
+        </svg>
+
+        <!-- Wordmark -->
+        <img
+          id="brandWordmarkImg"
+          class="brand-wordmark-img"
+          src="../assets/lord-look-wordmark-black.png"
+          alt="LORD LOOK"
+          onerror="this.style.display='none'; document.getElementById('brandWordmarkFallback').style.display='block';"
+        />
+        <span id="brandWordmarkFallback" class="brand-wordmark-fallback">LORD LOOK</span>
+      </a>
+      <span class="brand-tagline">Reign your style.</span>
+    </div>
+
+    <!-- Minimal Theme Toggle -->
+    <button
+      id="themeToggle"
+      type="button"
+      class="theme-btn"
+      aria-label="Switch color theme"
+      title="Switch color theme"
+    >
+      <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+      </svg>
+      <svg id="iconMoon" style="display:none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+      </svg>
+    </button>
+  </header>
+
+  <!-- Main Stage -->
+  <main class="stage-wrapper">
+    <div id="stage" class="stage" aria-live="polite"></div>
+  </main>
+
+  <!-- Subtle Footer -->
+  <footer class="site-footer">
+    <span>LordLook</span>
+    <a href="https://lordlook.com/" target="_blank" rel="noopener noreferrer" class="footer-domain">
+      www.lordlook.com
+    </a>
+  </footer>
+
+  <script>
+    /* =====================================================================
+       BACKEND ENDPOINT
+       Paste your Google Apps Script Web App URL, Formspree endpoint,
+       or custom API URL below. Leave empty to test locally.
+       ===================================================================== */
+    const SUBMISSION_ENDPOINT = "https://script.google.com/macros/s/AKfycbyj8y9jT_hIaUdlsjRxnhZsvQoatXrXbNyB2xjS6BYuz0Ls7vxxynt9UjNf6lNQFRoF/exec"; // Paste the deployed Apps Script /exec URL here.
+
+    /* =====================================================================
+       EVENT & POP-UP STALL BRANCHED FLOW (STARTS DIRECTLY ON Q1)
+       ===================================================================== */
+    const STEPS = {
+      Q1: {
+        id: 'Q1',
+        progress: 14,
+        type: 'single',
+        question: 'What first caught your eye at our stall?',
+        options: [
+          { label: 'The art-inspired prints', value: 'The art-inspired prints', next: 'Q2' },
+          { label: 'The fabric & fit', value: 'The fabric & fit', next: 'Q2' },
+          { label: 'The name "LordLook"', value: 'The name "LordLook"', next: 'Q2' },
+          { label: 'The overall stall vibe', value: 'The overall stall vibe', next: 'Q2' },
+        ],
+      },
+      Q2: {
+        id: 'Q2',
+        progress: 28,
+        type: 'single',
+        question: 'Before checking the tag, what did you guess one tee costs?',
+        options: [
+          { label: 'Under ₹499', value: 'Under ₹499', next: 'Q3' },
+          { label: '₹499–599', value: '₹499–599', next: 'Q3' },
+          { label: '₹600–799', value: '₹600–799', next: 'Q3' },
+          { label: '₹800+ (Luxury tier)', value: '₹800+ (Luxury tier)', next: 'Q3' },
+        ],
+      },
+      Q3: {
+        id: 'Q3',
+        progress: 42,
+        type: 'single',
+        question: 'If you could take one piece home right now, which one?',
+        options: [
+          { label: 'Waves off Kanagawa', value: 'Waves off Kanagawa', next: 'Q4' },
+          { label: 'The Fall of Icarus', value: 'The Fall of Icarus', next: 'Q4' },
+          { label: 'Dream Reality', value: 'Dream Reality', next: 'Q4' },
+          { label: 'Dolphin', value: 'Dolphin', next: 'Q4' },
+          { label: 'Hard to pick just one', value: 'Hard to pick just one', next: 'Q4' },
+        ],
+      },
+      Q4: {
+        id: 'Q4',
+        progress: 56,
+        type: 'single',
+        question: 'One word for the LordLook vibe?',
+        options: [
+          { label: 'Artistic & timeless', value: 'Artistic & timeless', next: 'Q5' },
+          { label: 'Royal & refined', value: 'Royal & refined', next: 'Q5' },
+          { label: 'Bold', value: 'Bold', next: 'Q5' },
+          { label: 'Minimalist luxury', value: 'Minimalist luxury', next: 'Q5' },
+          { label: 'Mysterious', value: 'Mysterious', next: 'Q5' },
+        ],
+      },
+      Q5: {
+        id: 'Q5',
+        progress: 70,
+        type: 'single',
+        question: 'Did you pick up a piece today?',
+        options: [
+          { label: 'Yes, grabbing one (or already did)', value: 'Yes, grabbing one (or already did)', next: 'Q5.1' },
+          { label: 'Just browsing for now', value: 'Just browsing for now', next: 'Q5.2' },
+        ],
+      },
+      'Q5.1': {
+        id: 'Q5.1',
+        progress: 82,
+        type: 'single',
+        question: 'What sealed the deal?',
+        options: [
+          { label: 'The print stood out', value: 'The print stood out', next: 'CLOSER' },
+          { label: 'Felt the fabric and knew', value: 'Felt the fabric and knew', next: 'CLOSER' },
+          { label: 'Right in my budget', value: 'Right in my budget', next: 'CLOSER' },
+          { label: 'Just felt like my style', value: 'Just felt like my style', next: 'CLOSER' },
+        ],
+      },
+      'Q5.2': {
+        id: 'Q5.2',
+        progress: 82,
+        type: 'single',
+        question: 'What would make you walk out with one today?',
+        options: [
+          { label: 'Trying my size on first', value: 'Trying my size on first', next: 'CLOSER' },
+          { label: 'A slightly lower price', value: 'A slightly lower price', next: 'CLOSER' },
+          { label: 'Another colour or fit', value: 'Another colour or fit', next: 'CLOSER' },
+          { label: 'Seeing it styled online first', value: 'Seeing it styled online first', next: 'CLOSER' },
+        ],
+      },
+      CLOSER: {
+        id: 'CLOSER',
+        progress: 92,
+        type: 'closer',
+        question: 'Want early access to our next drop?',
+        helper: 'Leave your WhatsApp or Instagram for private releases — completely optional.',
+      },
+    };
+
+    /* =====================================================================
+       STATE & DOM REFERENCES
+       ===================================================================== */
+    const state = {
+      currentStep: 'Q1',
+      history: [],
+      answers: {},
+      contact: '',
+    };
+
+    const stageEl = document.getElementById('stage');
+    const progressTrack = document.getElementById('progressTrack');
+    const progressFill = document.getElementById('progressFill');
+    const themeToggle = document.getElementById('themeToggle');
+    const iconSun = document.getElementById('iconSun');
+    const iconMoon = document.getElementById('iconMoon');
+
+    /* =====================================================================
+       THEME MANAGEMENT & LOGO SWAPPING
+       ===================================================================== */
+    function setTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      const isLight = theme === 'light';
+
+      iconSun.style.display = isLight ? 'none' : 'block';
+      iconMoon.style.display = isLight ? 'block' : 'none';
+
+      const crownImg = document.getElementById('brandCrownImg');
+      const wordmarkImg = document.getElementById('brandWordmarkImg');
+
+      if (crownImg && crownImg.style.display !== 'none') {
+        crownImg.src = isLight ? '../assets/lord-look-crown.png' : '../assets/lord-look-crown.png';
+      }
+      if (wordmarkImg && wordmarkImg.style.display !== 'none') {
+        wordmarkImg.src = isLight ? '../assets/lord-look-wordmark-black.png' : '../assets/lord-look-wordmark-black.png';
+      }
+    }
+
+    themeToggle.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme') || 'dark';
+      setTheme(current === 'dark' ? 'light' : 'dark');
+    });
+
+    /* =====================================================================
+       PROGRESS & NAVIGATION
+       ===================================================================== */
+    function updateProgress(percent) {
+      progressFill.style.width = `${percent}%`;
+      progressTrack.setAttribute('aria-valuenow', String(percent));
+    }
+
+    function navigateTo(stepId, recordHistory = true) {
+      if (recordHistory && state.currentStep) {
+        state.history.push(state.currentStep);
+      }
+      state.currentStep = stepId;
+      render();
+    }
+
+    function goBack() {
+      if (state.history.length === 0) return;
+      state.currentStep = state.history.pop();
+      render();
+    }
+
+    // Escape key navigates back cleanly
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && state.history.length > 0 && state.currentStep !== 'DONE') {
+        goBack();
+      }
+    });
+
+    /* =====================================================================
+       RENDERING
+       ===================================================================== */
+    function createBackRow() {
+      const row = document.createElement('div');
+      row.className = 'back-row';
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'back-btn';
+      btn.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 12H5M12 19l-7-7 7-7"></path>
+        </svg>
+        <span>Back</span>
+      `;
+      btn.addEventListener('click', goBack);
+      row.appendChild(btn);
+      return row;
+    }
+
+    function render() {
+      const step = STEPS[state.currentStep];
+      if (!step) return;
+
+      updateProgress(step.progress);
+
+      const view = document.createElement('div');
+      view.className = 'step-view';
+
+      if (state.history.length > 0) {
+        view.appendChild(createBackRow());
+      }
+
+      if (step.type === 'single') {
+        const heading = document.createElement('h1');
+        heading.className = 'question-heading';
+        heading.textContent = step.question;
+        view.appendChild(heading);
+
+        const spacer = document.createElement('div');
+        spacer.className = 'spacer-md';
+        view.appendChild(spacer);
+
+        const list = document.createElement('div');
+        list.className = 'options-list';
+        const savedValue = state.answers[step.id];
+
+        step.options.forEach((opt) => {
+          const isSelected = savedValue === opt.value;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `option-row${isSelected ? ' is-selected' : ''}`;
+          btn.innerHTML = `
+            <span class="option-label"></span>
+            <span class="option-icon" aria-hidden="true">
+              ${
+                isSelected
+                  ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>'
+                  : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>'
+              }
+            </span>
+          `;
+          btn.querySelector('.option-label').textContent = opt.label;
+
+          btn.addEventListener('click', () => {
+            state.answers[step.id] = opt.value;
+
+            // Clear opposite branch answer if user changes Q5
+            if (step.id === 'Q5') {
+              if (opt.next === 'Q5.1') delete state.answers['Q5.2'];
+              if (opt.next === 'Q5.2') delete state.answers['Q5.1'];
+            }
+
+            btn.classList.add('is-selected');
+            setTimeout(() => navigateTo(opt.next), 120);
+          });
+
+          list.appendChild(btn);
+        });
+
+        view.appendChild(list);
+      } else if (step.type === 'closer') {
+        const heading = document.createElement('h1');
+        heading.className = 'question-heading';
+        heading.textContent = step.question;
+        view.appendChild(heading);
+
+        const helper = document.createElement('p');
+        helper.className = 'question-helper';
+        helper.textContent = step.helper;
+        view.appendChild(helper);
+
+        const form = document.createElement('form');
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          handleSubmit();
+        });
+
+        const inputWrap = document.createElement('div');
+        inputWrap.className = 'underline-input-wrap';
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.id = 'contactInput';
+        input.className = 'underline-input';
+        input.placeholder = 'WhatsApp number or @instagram';
+        input.autocomplete = 'off';
+        input.value = state.contact;
+        input.addEventListener('input', (e) => {
+          state.contact = e.target.value.trim();
+        });
+
+        inputWrap.appendChild(input);
+        form.appendChild(inputWrap);
+
+        const submitBtn = document.createElement('button');
+        submitBtn.type = 'submit';
+        submitBtn.id = 'submitBtn';
+        submitBtn.className = 'primary-btn';
+        submitBtn.textContent = 'Unlock Stall Perk';
+        form.appendChild(submitBtn);
+
+        view.appendChild(form);
+      }
+
+      stageEl.innerHTML = '';
+      stageEl.appendChild(view);
+    }
+
+    /* =====================================================================
+       SUBMISSION & COMPLETION
+       ===================================================================== */
+    function generatePassCode() {
+      const digits = Math.floor(1000 + Math.random() * 9000);
+      return `LL-${digits}`;
+    }
+
+    async function handleSubmit() {
+      const submitBtn = document.getElementById('submitBtn');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Unlocking...';
+      }
+
+      const timestamp = new Date().toISOString();
+      const passCode = generatePassCode();
+
+      const payload = {
+        source: 'event_stall',
+        timestamp,
+        passCode,
+        answers: { ...state.answers },
+        contact: state.contact || null,
+      };
+
+      // Save locally for offline/stall resilience
+      try {
+        const stored = JSON.parse(localStorage.getItem('lordlook_event_feedback') || '[]');
+        stored.push(payload);
+        localStorage.setItem('lordlook_event_feedback', JSON.stringify(stored));
+      } catch (err) {
+        console.warn('localStorage unavailable:', err);
+      }
+
+      console.log('LORDLOOK_EVENT_FEEDBACK_SUBMITTED', JSON.stringify(payload, null, 2));
+
+      // Optional live backend submission
+      if (SUBMISSION_ENDPOINT) {
+        try {
+          await fetch(SUBMISSION_ENDPOINT, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+        } catch (err) {
+          console.error('Submission error:', err);
+        }
+      }
+
+      state.currentStep = 'DONE';
+      renderCompletion(payload);
+    }
+
+    function renderCompletion(payload) {
+      updateProgress(100);
+
+      const localTime = new Date(payload.timestamp).toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+
+      const view = document.createElement('div');
+      view.className = 'step-view';
+
+      const heading = document.createElement('h1');
+      heading.className = 'display-serif';
+      heading.textContent = 'Thank you for stopping by.';
+      view.appendChild(heading);
+
+      const strip = document.createElement('div');
+      strip.className = 'verify-strip';
+      strip.innerHTML = `
+        <div class="verify-top">
+          <span class="verify-label">STALL PERK UNLOCKED</span>
+          <span class="verify-time">${localTime}</span>
+        </div>
+        <p class="verify-instruction">Show this screen at the counter to claim your offer.</p>
+        <div class="verify-divider"></div>
+        <div class="verify-bottom">
+          <span class="verify-code-caption">Pass Code</span>
+          <span class="verify-code">${payload.passCode}</span>
+        </div>
+      `;
+      view.appendChild(strip);
+
+      const resetRow = document.createElement('div');
+      resetRow.className = 'reset-row';
+      const resetBtn = document.createElement('button');
+      resetBtn.type = 'button';
+      resetBtn.className = 'quiet-link';
+      resetBtn.textContent = 'Submit another response';
+      resetBtn.addEventListener('click', resetFlow);
+      resetRow.appendChild(resetBtn);
+      view.appendChild(resetRow);
+
+      stageEl.innerHTML = '';
+      stageEl.appendChild(view);
+    }
+
+    function resetFlow() {
+      state.history = [];
+      state.answers = {};
+      state.contact = '';
+      navigateTo('Q1', false);
+    }
+
+    /* =====================================================================
+       INIT
+       ===================================================================== */
+    setTheme('dark');
+    render();
+  </script>
+</body>
+</html>
